@@ -32,7 +32,7 @@ export default function Onboarding({ onDone }: { onDone: (p: Profile) => void })
   if (st.key === 'played') { canContinue = false; body = yesNo('playedBefore'); }
   if (st.key === 'proof') { canContinue = false; body = yesNo('showProof'); }
   if (st.key === 'color') body = <View style={s.row2}>{[0, 1, 2, 3].map((c) => <Pressable key={c} onPress={() => set({ color: c as Profile['color'] })} style={[s.swatch, { backgroundColor: C.players[c] }, p.color === c && s.swOn]}><Text style={s.swT}>{NAMES[c]}</Text></Pressable>)}</View>;
-  if (st.key === 'opponents') body = <View>{([[1, '1 bot · quick 2-player game'], [3, '3 bots · full 4-player board']] as [1 | 3, string][]).map(([n, t]) => <Opt key={n} label={t} on={p.opponents === n} onPress={() => set({ opponents: n })} />)}</View>;
+  if (st.key === 'opponents') body = <View>{([[1, '1 bot · quick 2-player game'], [3, '3 bots · full 4-player board (Pro)']] as [1 | 3, string][]).map(([n, t]) => <Opt key={n} label={t} on={p.opponents === n} onPress={() => set({ opponents: n })} />)}</View>;
   if (st.key === 'minutes') body = <View>{(['5', '15', '30+'] as Profile['minutes'][]).map((m) => <Opt key={m} label={`${m} minutes`} on={p.minutes === m} onPress={() => set({ minutes: m, opponents: m === '5' ? 1 : p.opponents })} />)}</View>;
   if (st.key === 'reminders') { canContinue = false; body = <View style={s.row2}>
     <Opt label="Yes, remind me" on={p.reminders} onPress={async () => { await askPushPermission(); next({ reminders: true }); }} />
