@@ -1,17 +1,37 @@
-import Purchases from 'react-native-purchases';
-import RevenueCatUI, { PAYWALL_RESULT } from 'react-native-purchases-ui';
+import { Platform } from 'react-native';
 export const ENTITLEMENT = 'pro';
-let ready = false;
+export type Plan = { id: 'weekly' | 'monthly' | 'annual' | 'lifetime'; title: string; price: string; per: string; trial: boolean; pkg?: unknown };
+// Display fallback only (used when the store cannot be reached, e.g. web preview). Real prices come from the App Store via RevenueCat.
+export const FALLBACK: Plan[] = [
+  { id: 'weekly', title: 'Weekly', price: '$2.99', per: '/week', trial: true },
+  { id: 'monthly', title: 'Monthly', price: '$5.99', per: '/month', trial: true },
+  { id: 'annual', title: 'Yearly', price: '$29.99', per: '/year', trial: true },
+  { id: 'lifetime', title: 'Lifetime', price: '$39.99', per: 'one time', trial: false },
+];
+let ready = false; let P: any = null;
 export function initPurchases(onChange: (pro: boolean) => void) {
   const key = process.env.EXPO_PUBLIC_RC_IOS_KEY;
-  if (!key) { onChange(false); return; }
-  Purchases.configure({ apiKey: key }); ready = true;
+  if (!key || Platform.OS === 'web') { onChange(false); return; }
+  try { P = require('react-native-purchases').default; } catch { onChange(false); return; }
+  P.configure({ apiKey: key }); ready = true;
   const f = (i: { entitlements: { active: Record<string, unknown> } }) => onChange(!!i.entitlements.active[ENTITLEMENT]);
-  Purchases.addCustomerInfoUpdateListener(f); Purchases.getCustomerInfo().then(f).catch(() => {});
+  P.addCustomerInfoUpdateListener(f); P.getCustomerInfo().then(f).catch(() => {});
 }
-export async function showPaywall(): Promise<boolean> {
-  if (!ready) return false;
-  const r = await RevenueCatUI.presentPaywallIfNeeded({ requiredEntitlementIdentifier: ENTITLEMENT });
-  return r === PAYWALL_RESULT.PURCHASED || r === PAYWALL_RESULT.RESTORED || r === PAYWALL_RESULT.NOT_PRESENTED;
+const MAP: Record<string, Plan['id']> = { WEEKLY: 'weekly', MONTHLY: 'monthly', ANNUAL: 'annual', LIFETIME: 'lifetime' };
+export async function loadPlans(): Promise<{ plans: Plan[]; live: boolean }> {
+  if (!ready) return { plans: FALLBACK, live: false };
+  try {
+    const o = await P.getOfferings(); const pk: any[] = o.current?.availablePackages ?? [];
+    const plans = FALLBACK.map((f) => { const p = pk.find((x) => MAP[x.packageType] === f.id || x.identifier === `$rc_${f.id}`);
+      return p ? { ...f, price: p.product.priceString, trial: f.id !== 'lifetime' && !!p.product.introPrice, pkg: p } : null; }).filter(Boolean) as Plan[];
+    return plans.length ? { plans, live: true } : { plans: FALLBACK, live: false };
+  } catch { return { plans: FALLBACK, live: false }; }
 }
-export const restore = async () => { if (ready) await Purchases.restorePurchases(); };
+export async function buy(plan: Plan): Promise<boolean> {
+  if (!ready || !plan.pkg) throw new Error('The App Store is not available right now. Please try again later.');
+  try { const r = await P.purchasePackage(plan.pkg); return !!r.customerInfo.entitlements.active[ENTITLEMENT]; }
+  catch (e: any) { if (e?.userCancelled) return false; throw e; }
+}
+export async function restore(): Promise<boolean> {
+  if (!ready) return false; const i = await P.restorePurchases(); return !!i.entitlements.active[ENTITLEMENT];
+}

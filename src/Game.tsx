@@ -6,11 +6,11 @@ import { newSeed, commit, rollFor, verify } from './fair';
 import { PATH, HOME_CELLS, YARD_ORIGIN, gridPos } from './board';
 import { C, NAMES } from './theme';
 
-export default function GameScreen({ players, human, onExit }: { players: Color[]; human: Color; onExit: () => void }) {
+export default function GameScreen({ players, human, onExit, showProof = false, tip = false }: { players: Color[]; human: Color; onExit: () => void; showProof?: boolean; tip?: boolean }) {
   const { width } = useWindowDimensions(); const size = Math.min(width - 24, 520); const cell = size / 15;
   const [seed] = useState(() => newSeed()); const commitment = useMemo(() => commit(seed), [seed]);
   const [g, setG] = useState<G>(() => newGame(players)); const [nonce, setNonce] = useState(0); const rolls = useRef<number[]>([]);
-  const [rolling, setRolling] = useState(false); const [msg, setMsg] = useState(''); const [shown, setShown] = useState(false);
+  const [rolling, setRolling] = useState(false); const [msg, setMsg] = useState(tip ? 'Tip: roll a 6 to bring a token out. Avoid 🐍 heads, ★ is safe.' : ''); const [shown, setShown] = useState(showProof);
   const cur = g.players[g.turn]; const mine = cur === human && !isOver(g); const over = isOver(g);
 
   const doRoll = () => { const r = rollFor(seed, nonce); rolls.current.push(r); setNonce((n) => n + 1); setRolling(true);
