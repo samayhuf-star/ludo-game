@@ -8,10 +8,13 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.samay.ludohonest",
+      "bundleIdentifier": "com.samayhuf.ludohonest",
       "buildNumber": "1",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIBackgroundModes": [
+          "remote-notification"
+        ]
       },
       "privacyManifests": {
         "NSPrivacyTracking": false,
@@ -46,8 +49,17 @@
       "eas": {
         "projectId": "a14c1683-ef83-4d99-b60f-00bff87ff54e"
       },
-      "privacyPolicyUrl": "https://samayhuf-star.github.io/app-legal/ludo-game/privacy.html"
+      "privacyPolicyUrl": "https://samayhuf-star.github.io/app-legal/ludo-game/privacy.html",
+      "termsUrl": "https://samayhuf-star.github.io/app-legal/ludo-game/terms.html"
     },
-    "description": "Classic Ludo with snakes on the track and dice you can verify. Every roll comes from a seed committed before the game starts."
+    "description": "Classic Ludo with snakes on the track and dice you can verify. Every roll comes from a seed committed before the game starts.",
+    "plugins": [
+      [
+        "onesignal-expo-plugin",
+        {
+          "mode": "production"
+        }
+      ]
+    ]
   }
 }
