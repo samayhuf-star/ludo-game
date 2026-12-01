@@ -1,10 +1,17 @@
 import { Platform } from 'react-native';
-// OneSignal push. App id comes from EXPO_PUBLIC_ONESIGNAL_APP_ID at build time.
-// Guarded: if the id is missing or still "PENDING", push is skipped and the app works normally.
+import Constants from 'expo-constants';
+import { bundledOneSignalAppId, resolveOneSignalAppId } from './onesignalAppId';
+// OneSignal push. Public App ID (not a secret).
+// EAS sets EXPO_PUBLIC_ONESIGNAL_APP_ID. If that is missing or still "PENDING",
+// fall back to the Expo manifest extra, then app.json, so initialize still runs at startup.
 let started = false;
 function appId(): string | null {
-  const id = process.env.EXPO_PUBLIC_ONESIGNAL_APP_ID;
-  return id && id !== 'PENDING' && /^[0-9a-f-]{36}$/i.test(id) ? id : null;
+  const extra = Constants.expoConfig?.extra?.oneSignalAppId;
+  return resolveOneSignalAppId(
+    process.env.EXPO_PUBLIC_ONESIGNAL_APP_ID,
+    typeof extra === 'string' ? extra : undefined,
+    bundledOneSignalAppId(),
+  );
 }
 export function initPush() {
   const id = appId(); if (!id || started || Platform.OS === 'web') return;
