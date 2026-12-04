@@ -1,19 +1,34 @@
 {
-  "cli": { "version": ">= 16.0.0", "appVersionSource": "remote" },
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
   "build": {
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "env": { "EXPO_PUBLIC_ONESIGNAL_APP_ID": "db0fc030-4cd3-4045-8269-492a6d1c2e3f" }
+      "env": {
+        "EXPO_PUBLIC_ONESIGNAL_APP_ID": "db0fc030-4cd3-4045-8269-492a6d1c2e3f"
+      }
     },
     "preview": {
       "distribution": "internal",
-      "env": { "EXPO_PUBLIC_ONESIGNAL_APP_ID": "db0fc030-4cd3-4045-8269-492a6d1c2e3f" }
+      "env": {
+        "EXPO_PUBLIC_ONESIGNAL_APP_ID": "db0fc030-4cd3-4045-8269-492a6d1c2e3f"
+      }
     },
     "production": {
       "autoIncrement": true,
-      "env": { "EXPO_PUBLIC_ONESIGNAL_APP_ID": "db0fc030-4cd3-4045-8269-492a6d1c2e3f" }
+      "env": {
+        "EXPO_PUBLIC_ONESIGNAL_APP_ID": "db0fc030-4cd3-4045-8269-492a6d1c2e3f"
+      }
     }
   },
-  "submit": { "production": {} }
+  "submit": {
+    "production": {
+      "ios": {
+        "ascAppId": "6836665333"
+      }
+    }
+  }
 }
