@@ -44,10 +44,27 @@
       "favicon": "./assets/favicon.png"
     },
     "scheme": "ludohonest",
-    "owner": "krosz",
+    "owner": "krosz-ios",
     "extra": {
       "eas": {
-        "projectId": "a14c1683-ef83-4d99-b60f-00bff87ff54e"
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "targetName": "OneSignalNotificationServiceExtension",
+                  "bundleIdentifier": "com.samayhuf.ludohonest.OneSignalNotificationServiceExtension",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.com.samayhuf.ludohonest.onesignal"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "projectId": "5b356c06-9c80-47fc-9a2c-211fa75ed5cb"
       },
       "oneSignalAppId": "db0fc030-4cd3-4045-8269-492a6d1c2e3f",
       "privacyPolicyUrl": "https://samayhuf-star.github.io/app-legal/ludo-game/privacy.html",
