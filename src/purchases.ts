@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { showPaywallModal } from './PaywallHost';
 export const ENTITLEMENT = 'pro';
 export type Plan = { id: 'weekly' | 'monthly' | 'annual' | 'lifetime'; title: string; price: string; per: string; trial: boolean; pkg?: unknown };
 // Display fallback only (used when the store cannot be reached, e.g. web preview). Real prices come from the App Store via RevenueCat.
@@ -34,4 +35,22 @@ export async function buy(plan: Plan): Promise<boolean> {
 }
 export async function restore(): Promise<boolean> {
   if (!ready) return false; const i = await P.restorePurchases(); return !!i.entitlements.active[ENTITLEMENT];
+}
+
+// RevenueCat's own paywall. Offering "default" (new users): weekly, monthly, annual.
+// Offering "upgrade" (Settings, paying users only): adds lifetime.
+export const UPGRADE_OFFERING = 'upgrade';
+export async function isPro(): Promise<boolean> {
+  if (!ready) return false;
+  try { return !!(await P.getCustomerInfo()).entitlements.active[ENTITLEMENT]; } catch { return false; }
+}
+export async function showPaywall(upgrade = false): Promise<boolean> {
+  let offering: any;
+  if (ready) { try { const o = await P.getOfferings(); offering = upgrade ? o.all?.[UPGRADE_OFFERING] ?? o.current : o.current; } catch { /* offline */ } }
+  try { await showPaywallModal(offering ?? undefined); } catch { /* ignore */ }
+  return isPro();
+}
+export async function hasLifetime(): Promise<boolean> {
+  if (!ready) return false;
+  try { const e: any = (await P.getCustomerInfo()).entitlements.active[ENTITLEMENT]; return !!e && !e.expirationDate; } catch { return false; }
 }

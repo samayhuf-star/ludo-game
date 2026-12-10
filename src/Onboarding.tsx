@@ -21,14 +21,18 @@ const STEPS: Step[] = [
 
 export default function Onboarding({ onDone }: { onDone: (p: Profile) => void }) {
   const [i, setI] = useState(0); const [p, setP] = useState<Profile>(DEFAULT_PROFILE);
+  const [nameErr, setNameErr] = useState<string | null>(null);
   const st = STEPS[i]; const set = (patch: Partial<Profile>) => setP((x) => ({ ...x, ...patch }));
   const next = (patch: Partial<Profile> = {}) => { const np = { ...p, ...patch }; setP(np); if (i < STEPS.length - 1) setI(i + 1); else onDone({ ...np, createdAt: new Date().toISOString() }); };
   const yesNo = (field: 'playedBefore' | 'showProof') => (<View style={s.row2}>
     <Opt label="Yes" on={p[field] === true} onPress={() => next({ [field]: true } as Partial<Profile>)} />
     <Opt label="No" on={p[field] === false} onPress={() => next({ [field]: false } as Partial<Profile>)} /></View>);
   let body: React.ReactNode = null; let canContinue = true;
-  if (st.key === 'name') { canContinue = p.name.trim().length > 0;
-    body = <TextInput testID="name-input" value={p.name} onChangeText={(name) => set({ name: name.slice(0, 20) })} placeholder="Your name" placeholderTextColor={C.dim} style={s.input} autoFocus returnKeyType="next" onSubmitEditing={() => canContinue && next()} />; }
+  const nameProblem = (n: string) => (!n.trim() ? 'Please enter your name.' : !/^[\p{L}][\p{L} '\-]{1,}$/u.test(n.trim()) ? 'Use at least 2 letters, no numbers or symbols.' : null);
+  const nextFromName = () => { const e = nameProblem(p.name); setNameErr(e); if (!e) next(); };
+  if (st.key === 'name') {
+    body = <View><TextInput testID="name-input" value={p.name} onChangeText={(name) => { set({ name: name.slice(0, 20) }); setNameErr(null); }} placeholder="Your name" placeholderTextColor={C.dim} style={[s.input, nameErr ? { borderColor: '#FF5A5F', borderWidth: 2 } : null]} autoFocus returnKeyType="next" onSubmitEditing={nextFromName} />
+      {nameErr ? <Text testID="name-error" accessibilityRole="alert" style={{ color: '#FF5A5F', fontSize: 15, fontWeight: '700', marginTop: 10 }}>{nameErr}</Text> : null}</View>; }
   if (st.key === 'played') { canContinue = false; body = yesNo('playedBefore'); }
   if (st.key === 'proof') { canContinue = false; body = yesNo('showProof'); }
   if (st.key === 'color') body = <View style={s.row2}>{[0, 1, 2, 3].map((c) => <Pressable key={c} onPress={() => set({ color: c as Profile['color'] })} style={[s.swatch, { backgroundColor: C.players[c] }, p.color === c && s.swOn]}><Text style={s.swT}>{NAMES[c]}</Text></Pressable>)}</View>;
@@ -48,7 +52,7 @@ export default function Onboarding({ onDone }: { onDone: (p: Profile) => void })
       <View style={{ marginTop: 22 }}>{body}</View>
     </LinearGradient>
     <View style={s.foot}>
-      {canContinue && <Pressable testID="continue" onPress={() => next()} style={s.btn}><Text style={s.bt}>{i === STEPS.length - 1 ? 'Continue' : i === 0 ? 'Get started' : 'Continue'}</Text></Pressable>}
+      {canContinue && <Pressable testID="continue" onPress={() => (st.key === 'name' ? nextFromName() : next())} style={s.btn}><Text style={s.bt}>{i === STEPS.length - 1 ? 'Continue' : i === 0 ? 'Get started' : 'Continue'}</Text></Pressable>}
       {i > 0 && <Pressable onPress={() => setI(i - 1)} style={{ padding: 14 }}><Text style={{ color: C.dim, textAlign: 'center', fontWeight: '700' }}>Back</Text></Pressable>}
     </View></KeyboardAvoidingView>);
 }
