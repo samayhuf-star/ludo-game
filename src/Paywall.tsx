@@ -5,7 +5,7 @@ import { C } from './theme';
 import { Plan, FALLBACK, loadPlans, buy, restore } from './purchases';
 export const PRIVACY_URL = 'https://samayhuf-star.github.io/app-legal/ludo-game/privacy.html';
 export const TERMS_URL = 'https://samayhuf-star.github.io/app-legal/ludo-game/terms.html';
-const GET = [['🤖', 'Full 4-player board vs 3 bots'], ['🎲', 'Unlimited games, every mode'], ['🔒', 'Dice proof on every game'], ['🚫', 'No ads, ever']];
+const GET = [['🗺️', 'All 50 levels: Jungle, Temple and Volcano stages'], ['🤖', 'Full 4-player board vs 3 bots'], ['🎲', 'Unlimited games, every mode'], ['🔒', 'Dice proof on every game'], ['🚫', 'No ads, ever']];
 export default function Paywall({ name, onClose }: { name?: string; onClose: (pro: boolean) => void }) {
   const [plans, setPlans] = useState<Plan[]>(FALLBACK); const [sel, setSel] = useState<Plan['id']>('annual'); const [busy, setBusy] = useState(false);
   useEffect(() => { loadPlans().then((r) => setPlans(r.plans)); }, []);

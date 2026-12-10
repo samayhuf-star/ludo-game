@@ -29,7 +29,7 @@ export default function Settings({ pro, onPro, onBack }: { pro: boolean; onPro: 
       <Text style={s.h}>Settings</Text>
       <View style={s.card}>
         <Text style={{ color: C.accent, fontWeight: '900' }}>{pro ? (lifetime ? 'Pro · Lifetime' : 'Pro') : 'Free'}</Text>
-        <Text style={{ color: C.dim, marginTop: 4 }}>{pro ? 'Every mode is unlocked.' : 'Play against 1 bot for free. 3-bot games need Pro.'}</Text>
+        <Text style={{ color: C.dim, marginTop: 4 }}>{pro ? 'Every mode is unlocked.' : 'Play against 1 bot and levels 1 to 20 for free. 3-bot games and levels 21 to 50 need Pro.'}</Text>
       </View>
       <View style={[s.card, { padding: 0 }]}>
         {rows.map(([label, sub, fn], i) => (
