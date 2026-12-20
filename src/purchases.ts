@@ -9,11 +9,16 @@ export const FALLBACK: Plan[] = [
   { id: 'lifetime', title: 'Lifetime', price: '$39.99', per: 'one time', trial: false },
 ];
 let ready = false; let P: any = null;
+const RC_ANDROID_KEY = process.env.EXPO_PUBLIC_RC_ANDROID_KEY || 'goog_ahatPgsEzxdLLyeKzuQsYzsfhiS';
+const RC_AMAZON_KEY = process.env.EXPO_PUBLIC_RC_AMAZON_KEY || 'amzn_HtzgfwAOYrCNUhAnpRzMjIBCMDm';
 export function initPurchases(onChange: (pro: boolean) => void) {
-  const key = process.env.EXPO_PUBLIC_RC_IOS_KEY;
+  const store = (process.env.EXPO_PUBLIC_STORE || '').trim().toLowerCase();
+  const useAmazon = Platform.OS === 'android' && (store === 'amazon' || process.env.EXPO_PUBLIC_USE_AMAZON === 'true');
+  if (Platform.OS === 'android' && (store === 'samsung' || store === 'huawei')) { onChange(false); return; }
+  const key = Platform.OS === 'ios' ? process.env.EXPO_PUBLIC_RC_IOS_KEY : (useAmazon ? RC_AMAZON_KEY : RC_ANDROID_KEY);
   if (!key || Platform.OS === 'web') { onChange(false); return; }
   try { P = require('react-native-purchases').default; } catch { onChange(false); return; }
-  P.configure({ apiKey: key }); ready = true;
+  P.configure(useAmazon ? { apiKey: key, useAmazon: true } : { apiKey: key }); ready = true;
   const f = (i: { entitlements: { active: Record<string, unknown> } }) => onChange(!!i.entitlements.active[ENTITLEMENT]);
   P.addCustomerInfoUpdateListener(f); P.getCustomerInfo().then(f).catch(() => {});
 }
