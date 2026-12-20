@@ -12,6 +12,7 @@
     "onesignal-expo-plugin": "^2.8.1",
     "react": "19.3.0",
     "react-native": "0.88.1",
+    "react-native-google-mobile-ads": "^17.6.1",
     "react-native-onesignal": "^5.6.0",
     "react-native-purchases": "^11.0.3",
     "react-native-purchases-ui": "^11.0.3"
