@@ -12,6 +12,7 @@ let ready = false; let P: any = null;
 const RC_ANDROID_KEY = process.env.EXPO_PUBLIC_RC_ANDROID_KEY || 'goog_ahatPgsEzxdLLyeKzuQsYzsfhiS';
 const RC_AMAZON_KEY = process.env.EXPO_PUBLIC_RC_AMAZON_KEY || 'amzn_HtzgfwAOYrCNUhAnpRzMjIBCMDm';
 export function initPurchases(onChange: (pro: boolean) => void) {
+  if ((Platform.OS as string) === 'android') { onChange(true); return; }
   const store = (process.env.EXPO_PUBLIC_STORE || '').trim().toLowerCase();
   const useAmazon = Platform.OS === 'android' && (store === 'amazon' || process.env.EXPO_PUBLIC_USE_AMAZON === 'true');
   if (Platform.OS === 'android' && (store === 'samsung' || store === 'huawei')) { onChange(false); return; }

@@ -4,12 +4,13 @@ export const TRACK = 52, START = [0, 13, 26, 39], FINISH = 56;
 export const SAFE = new Set<number>([0, 8, 13, 21, 26, 34, 39, 47]); // starts + stars
 /** Snakes: landing on a head cell (absolute track cell) slides the token back this many steps (never below its start square). Heads are never on safe cells. */
 export const SNAKES: Record<number, number> = { 11: 7, 18: 8, 30: 7, 37: 8, 44: 7, 50: 8 };
-export type Game = { players: Color[]; tokens: Record<number, number[]>; turn: number; sixes: number; roll: number | null; winners: Color[]; };
-export const newGame = (players: Color[] = [0, 1, 2, 3]): Game => ({ players, tokens: Object.fromEntries(players.map((c) => [c, [-1, -1, -1, -1]])), turn: 0, sixes: 0, roll: null, winners: [] });
+export type Game = { players: Color[]; tokens: Record<number, number[]>; turn: number; sixes: number; roll: number | null; winners: Color[]; snakes?: Record<number, number>; quick?: boolean; };
+export const newGame = (players: Color[] = [0, 1, 2, 3], snakes?: Record<number, number>, quick = false): Game => ({ players, tokens: Object.fromEntries(players.map((c) => [c, [-1, -1, -1, -1]])), turn: 0, sixes: 0, roll: null, winners: [], quick, ...(snakes ? { snakes } : {}) });
+export const snakesOf = (g: Game): Record<number, number> => g.snakes ?? SNAKES;
 export const cellOf = (c: Color, p: number): number | null => (p >= 0 && p <= 50 ? (START[c] + p) % TRACK : null);
 export function legalMoves(g: Game, roll: number): number[] {
   const c = g.players[g.turn], t = g.tokens[c]; const out: number[] = [];
-  t.forEach((p, i) => { if (p === FINISH) return; if (p === -1) { if (roll === 6) out.push(i); } else if (p + roll <= FINISH) out.push(i); });
+  t.forEach((p, i) => { if (p === FINISH) return; if (p === -1) { if (roll === 6 || g.quick) out.push(i); } else if (p + roll <= FINISH) out.push(i); });
   return out;
 }
 const nextTurn = (g: Game): Game => { let turn = g.turn; for (let i = 0; i < g.players.length; i++) { turn = (turn + 1) % g.players.length; if (!g.winners.includes(g.players[turn])) break; } return { ...g, turn, sixes: 0, roll: null }; };
@@ -22,22 +23,33 @@ export function move(g: Game, i: number): Result {
   if (!legalMoves(g, roll).includes(i)) throw new Error('illegal move');
   const tokens: Record<number, number[]> = Object.fromEntries(Object.entries(g.tokens).map(([k, v]) => [k, [...v]]));
   const from = tokens[c][i]; let to = from === -1 ? 0 : from + roll; let slid: Result['slid'] = null;
-  const landed = cellOf(c, to); if (landed !== null && SNAKES[landed]) { const back = Math.min(SNAKES[landed], to); slid = { token: i, from: to, to: to - back }; to -= back; }
+  const sn = snakesOf(g); const landed = cellOf(c, to); if (landed !== null && sn[landed]) { const back = Math.min(sn[landed], to); slid = { token: i, from: to, to: to - back }; to -= back; }
   tokens[c][i] = to;
   const captured: Result['captured'] = []; const cell = cellOf(c, to);
   if (cell !== null && !SAFE.has(cell)) for (const o of g.players) if (o !== c) tokens[o].forEach((p, j) => { if (cellOf(o as Color, p) === cell) { tokens[o][j] = -1; captured.push({ color: o as Color, token: j }); } });
-  const winners = tokens[c].every((p) => p === FINISH) && !g.winners.includes(c) ? [...g.winners, c] : g.winners;
+  const finished = tokens[c].filter((p) => p === FINISH).length;
+  const done = g.quick ? finished >= 2 : finished === 4;
+  const winners = done && !g.winners.includes(c) ? [...g.winners, c] : g.winners;
   const extra = roll === 6 || captured.length > 0 || to === FINISH;
   let ng: Game = { ...g, tokens, winners, roll: null };
   if (roll === 6 && g.sixes + 1 >= 3) return { game: nextTurn({ ...ng }), captured, extra: false, slid }; // third six: still keep this move, then pass
   if (extra && !winners.includes(c)) ng = { ...ng, sixes: roll === 6 ? g.sixes + 1 : 0 }; else ng = nextTurn(ng);
   return { game: ng, captured, extra, slid };
 }
-export const isOver = (g: Game) => g.winners.length >= g.players.length - 1;
+export const isOver = (g: Game) => g.winners.length >= Math.max(1, g.players.length - 1);
 /** Simple bot: finish > capture > leave yard > furthest token. */
-export function botPick(g: Game): number {
+export type BotSkill = 'easy' | 'normal' | 'smart' | 'expert';
+function threatened(g: Game, me: Color, cell: number): boolean {
+  if (SAFE.has(cell)) return false;
+  return g.players.some((o) => o !== me && g.tokens[o].some((q) => { const oc = cellOf(o as Color, q); if (oc === null) return false; const d = (cell - oc + TRACK) % TRACK; return d >= 1 && d <= 6; }));
+}
+export function botPick(g: Game, skill: BotSkill = 'normal', rand: () => number = Math.random): number {
   const roll = g.roll!, c = g.players[g.turn]; const m = legalMoves(g, roll); if (!m.length) return -1;
+  if (skill === 'easy' && rand() < 0.4) return m[Math.floor(rand() * m.length) % m.length];
+  const sn = snakesOf(g); const careful = skill === 'smart' || skill === 'expert'; const sharp = skill === 'expert';
   const score = (i: number) => { const p = g.tokens[c][i], to = p === -1 ? 0 : p + roll; let s = p; if (to === FINISH) s += 1000; const cell = cellOf(c, to);
-    if (cell !== null && !SAFE.has(cell) && g.players.some((o) => o !== c && g.tokens[o].some((q) => cellOf(o as Color, q) === cell))) s += 500; if (p === -1) s += 200; if (cell !== null && SNAKES[cell]) s -= 300; return s; };
+    if (cell !== null && !SAFE.has(cell) && g.players.some((o) => o !== c && g.tokens[o].some((q) => cellOf(o as Color, q) === cell))) s += sharp ? 800 : 500; if (p === -1) s += 200; if (cell !== null && sn[cell]) s -= 300;
+    if (careful && cell !== null) { if (threatened(g, c, cell)) s -= sharp ? 260 : 180; if (SAFE.has(cell)) s += 80; const from = cellOf(c, p); if (sharp && from !== null && threatened(g, c, from)) s += 150; }
+    if (careful && to > 50) s += 60; return s; };
   return m.sort((a, b) => score(b) - score(a))[0];
 }
