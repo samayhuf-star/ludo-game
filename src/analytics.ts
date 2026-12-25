@@ -1,42 +1,15 @@
 import { Platform } from 'react-native';
-
-/** Firebase Analytics. Never throws: missing native module or config must not crash startup. */
-let started = false;
-
-function analytics(): any {
+// Firebase Analytics (Android only). Never throws: if google-services.json was not bundled, or Firebase is not ready,
+// every call silently no-ops. Native Firebase modules are only linked when google-services.json exists at build time.
+let A: any = null;
+function mod() {
   if (Platform.OS !== 'android') return null;
-  try {
-    // Optional dependency. If the native module or google-services.json is absent, stay silent.
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const mod = require('@react-native-firebase/analytics');
-    return mod?.default ?? mod;
-  } catch {
-    return null;
-  }
+  if (A === null) { try { A = require('@react-native-firebase/analytics').default; } catch { A = false; } }
+  return A || null;
 }
-
 export function initAnalytics(): void {
-  if (started || Platform.OS !== 'android') return;
-  started = true;
-  try {
-    const a = analytics();
-    if (!a) return;
-    const inst = typeof a === 'function' ? a() : a;
-    Promise.resolve(inst?.setAnalyticsCollectionEnabled?.(true)).catch(() => {});
-    Promise.resolve(inst?.logAppOpen?.()).catch(() => {});
-  } catch {
-    /* analytics unavailable */
-  }
+  try { const a = mod(); if (a) Promise.resolve(a().setAnalyticsCollectionEnabled(true)).catch(() => {}); } catch { /* firebase not ready */ }
 }
-
 export function logEvent(name: string, params?: Record<string, string | number | boolean>): void {
-  if (Platform.OS !== 'android') return;
-  try {
-    const a = analytics();
-    if (!a) return;
-    const inst = typeof a === 'function' ? a() : a;
-    Promise.resolve(inst?.logEvent?.(name, params)).catch(() => {});
-  } catch {
-    /* ignore */
-  }
+  try { const a = mod(); if (a) Promise.resolve(a().logEvent(name, params)).catch(() => {}); } catch { /* ignore */ }
 }
